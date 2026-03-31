@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>Precision Stopwatch</title>
+	<style>
+		:root {
+			--bg-1: #0b1220;
+			--bg-2: #111a2f;
+			--panel: rgba(16, 24, 44, 0.82);
+			--panel-border: rgba(255, 255, 255, 0.12);
+			--text-main: #f8fafc;
+			--text-muted: #9fb0d4;
+			--accent: #00d1b2;
+			--accent-2: #2dd4bf;
+			--danger: #f87171;
+			--warning: #f59e0b;
+			--success: #22c55e;
+			--btn-dark: #1f2a44;
+			--btn-dark-hover: #2a385a;
+			--shadow-lg: 0 22px 50px rgba(0, 0, 0, 0.4);
+			--shadow-sm: 0 8px 20px rgba(0, 0, 0, 0.25);
+			--radius-lg: 22px;
+			--radius-md: 14px;
+		}
+
+		* {
+			margin: 0;
+			padding: 0;
+			box-sizing: border-box;
+		}
+
+		html,
+		body {
+			height: 100%;
+		}
+
+		body {
+			font-family: "Poppins", "Segoe UI", sans-serif;
+			color: var(--text-main);
+			background:
+				radial-gradient(900px circle at 15% 20%, rgba(45, 212, 191, 0.16), transparent 45%),
+				radial-gradient(700px circle at 85% 12%, rgba(14, 165, 233, 0.15), transparent 40%),
+				linear-gradient(135deg, var(--bg-1), var(--bg-2));
+			display: grid;
+			place-items: center;
+			padding: 24px;
+		}
+
+		.app {
+			width: min(980px, 100%);
+			display: grid;
+			grid-template-columns: 1.2fr 1fr;
+			gap: 20px;
+		}
+
+		.card {
+			background: var(--panel);
+			border: 1px solid var(--panel-border);
+			border-radius: var(--radius-lg);
+			box-shadow: var(--shadow-lg);
+			backdrop-filter: blur(12px);
+			-webkit-backdrop-filter: blur(12px);
+		}
+
+		.stopwatch-panel {
+			padding: 28px;
+			display: flex;
+			flex-direction: column;
+			gap: 22px;
+		}
+
+		.title-row {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: 12px;
+		}
+
+		h1 {
+			font-size: clamp(1.3rem, 2vw, 1.75rem);
+			letter-spacing: 0.4px;
+			font-weight: 600;
+		}
+
+		.status {
+			font-size: 0.86rem;
+			color: var(--text-muted);
+			border: 1px solid rgba(159, 176, 212, 0.35);
+			border-radius: 999px;
+			padding: 6px 12px;
+			min-width: 94px;
+			text-align: center;
+		}
+
+		.status.running {
+			color: #062316;
+			background: var(--success);
+			border-color: transparent;
+			font-weight: 600;
+		}
+
+		.timer-wrap {
+			border-radius: var(--radius-md);
+			border: 1px solid rgba(255, 255, 255, 0.08);
+			background: rgba(0, 0, 0, 0.2);
+			padding: 20px 16px;
+			box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.02);
+		}
+
+		.time-display {
+			font-family: "JetBrains Mono", "Consolas", monospace;
+			font-size: clamp(2rem, 5.4vw, 4rem);
+			letter-spacing: 2px;
+			font-weight: 700;
+			text-align: center;
+			color: #ecfeff;
+			text-shadow: 0 0 24px rgba(45, 212, 191, 0.25);
+			font-variant-numeric: tabular-nums;
+		}
+
+		.sub-time {
+			text-align: center;
+			color: var(--text-muted);
+			margin-top: 10px;
+			font-size: 0.95rem;
+			min-height: 22px;
+		}
+
+		.controls {
+			display: grid;
+			grid-template-columns: repeat(2, minmax(130px, 1fr));
+			gap: 12px;
+		}
+
+		button {
+			border: 0;
+			border-radius: 12px;
+			padding: 12px 14px;
+			color: var(--text-main);
+			font-size: 0.97rem;
+			font-weight: 600;
+			cursor: pointer;
+			transition: transform 0.2s ease, background 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+			box-shadow: var(--shadow-sm);
+		}
+
+		button:active {
+			transform: translateY(1px) scale(0.99);
+		}
+
+		button:disabled {
+			opacity: 0.5;
+			cursor: not-allowed;
+			transform: none;
+		}
+
+		.btn-start {
+			background: linear-gradient(135deg, var(--accent), var(--accent-2));
+			color: #032f29;
+		}
+
+		.btn-start:hover:not(:disabled) {
+			box-shadow: 0 12px 24px rgba(45, 212, 191, 0.3);
+			transform: translateY(-1px);
+		}
+
+		.btn-pause {
+			background: #fbbf24;
+			color: #422006;
+		}
+
+		.btn-pause:hover:not(:disabled) {
+			background: #f59e0b;
+		}
+
+		.btn-reset,
+		.btn-lap,
+		.btn-clear {
+			background: var(--btn-dark);
+		}
+
+		.btn-reset:hover:not(:disabled),
+		.btn-lap:hover:not(:disabled),
+		.btn-clear:hover:not(:disabled) {
+			background: var(--btn-dark-hover);
+		}
+
+		.btn-clear {
+			background: rgba(248, 113, 113, 0.2);
+			color: #fecaca;
+		}
+
+		.btn-clear:hover:not(:disabled) {
+			background: rgba(248, 113, 113, 0.32);
+		}
+
+		.shortcuts {
+			color: var(--text-muted);
+			font-size: 0.83rem;
+			line-height: 1.65;
+			padding: 12px 14px;
+			background: rgba(255, 255, 255, 0.03);
+			border-radius: 12px;
+			border: 1px dashed rgba(255, 255, 255, 0.16);
+		}
+
+		.laps-panel {
+			padding: 22px;
+			display: flex;
+			flex-direction: column;
+			gap: 12px;
+			min-height: 540px;
+			max-height: 78vh;
+		}
+
+		.laps-head {
+			display: flex;
+			justify-content: space-between;
+			align-items: center;
+			gap: 10px;
+		}
+
+		.laps-title {
+			font-size: 1.1rem;
+			font-weight: 600;
+			color: #dbeafe;
+		}
+
+		.lap-count {
+			color: var(--text-muted);
+			font-size: 0.88rem;
+		}
+
+		.laps-list {
+			list-style: none;
+			overflow: auto;
+			border-radius: var(--radius-md);
+			border: 1px solid rgba(255, 255, 255, 0.08);
+			min-height: 130px;
+			flex: 1;
+			padding: 8px;
+			background: rgba(5, 10, 20, 0.3);
+		}
+
+		.laps-list::-webkit-scrollbar {
+			width: 10px;
+		}
+
+		.laps-list::-webkit-scrollbar-thumb {
+			background: rgba(159, 176, 212, 0.35);
+			border-radius: 999px;
+		}
+
+		.lap-item {
+			display: grid;
+			grid-template-columns: 86px 1fr auto;
+			align-items: center;
+			gap: 10px;
+			padding: 10px 12px;
+			border-radius: 10px;
+			margin: 4px 0;
+			background: rgba(255, 255, 255, 0.03);
+			border: 1px solid transparent;
+			animation: slideUp 0.28s ease;
+		}
+
+		.lap-item.fastest {
+			border-color: rgba(34, 197, 94, 0.55);
+			background: rgba(34, 197, 94, 0.13);
+		}
+
+		.lap-item.slowest {
+			border-color: rgba(245, 158, 11, 0.6);
+			background: rgba(245, 158, 11, 0.14);
+		}
+
+		.lap-label {
+			color: #c7d2fe;
+			font-size: 0.9rem;
+			font-weight: 600;
+		}
+
+		.lap-total,
+		.lap-split {
+			font-family: "JetBrains Mono", "Consolas", monospace;
+			font-variant-numeric: tabular-nums;
+			letter-spacing: 0.4px;
+		}
+
+		.lap-total {
+			color: #d1fae5;
+		}
+
+		.lap-split {
+			color: #bfdbfe;
+			font-size: 0.92rem;
+		}
+
+		.empty-state {
+			height: 100%;
+			display: grid;
+			place-items: center;
+			color: var(--text-muted);
+			font-size: 0.95rem;
+			text-align: center;
+			padding: 18px;
+		}
+
+		@keyframes slideUp {
+			from {
+				opacity: 0;
+				transform: translateY(8px);
+			}
+			to {
+				opacity: 1;
+				transform: translateY(0);
+			}
+		}
+
+		@media (max-width: 920px) {
+			.app {
+				grid-template-columns: 1fr;
+			}
+
+			.laps-panel {
+				min-height: 320px;
+			}
+		}
+
+		@media (max-width: 540px) {
+			body {
+				padding: 14px;
+			}
+
+			.stopwatch-panel,
+			.laps-panel {
+				padding: 16px;
+			}
+
+			.controls {
+				grid-template-columns: 1fr;
+			}
+
+			.lap-item {
+				grid-template-columns: 74px 1fr;
+			}
+
+			.lap-split {
+				grid-column: 1 / -1;
+			}
+		}
+	</style>
+</head>
+<body>
+	<main class="app" aria-label="Stopwatch application">
+		<section class="card stopwatch-panel">
+			<div class="title-row">
+				<h1>Precision Stopwatch</h1>
+				<div class="status" id="statusBadge">IDLE</div>
+			</div>
+
+			<div class="timer-wrap">
+				<div class="time-display" id="timeDisplay">00:00:00.00</div>
+				<p class="sub-time" id="subTime">Ready to measure time intervals</p>
+			</div>
+
+			<div class="controls">
+				<button class="btn-start" id="startBtn" type="button">Start</button>
+				<button class="btn-pause" id="pauseBtn" type="button" disabled>Pause</button>
+				<button class="btn-lap" id="lapBtn" type="button" disabled>Lap</button>
+				<button class="btn-reset" id="resetBtn" type="button" disabled>Reset</button>
+			</div>
+
+			<div class="shortcuts">
+				Keyboard: <strong>Space</strong> start/pause, <strong>L</strong> add lap, <strong>R</strong> reset
+			</div>
+		</section>
+
+		<aside class="card laps-panel" aria-live="polite">
+			<div class="laps-head">
+				<p class="laps-title">Lap Times</p>
+				<button class="btn-clear" id="clearLapsBtn" type="button" disabled>Clear Laps</button>
+			</div>
+			<p class="lap-count" id="lapCount">0 laps recorded</p>
+			<ul class="laps-list" id="lapsList">
+				<li class="empty-state" id="emptyState">No laps yet. Start the stopwatch and click "Lap".</li>
+			</ul>
+		</aside>
+	</main>
+
+	<script>
+		const timeDisplay = document.getElementById("timeDisplay");
+		const subTime = document.getElementById("subTime");
+		const statusBadge = document.getElementById("statusBadge");
+
+		const startBtn = document.getElementById("startBtn");
+		const pauseBtn = document.getElementById("pauseBtn");
+		const lapBtn = document.getElementById("lapBtn");
+		const resetBtn = document.getElementById("resetBtn");
+		const clearLapsBtn = document.getElementById("clearLapsBtn");
+
+		const lapsList = document.getElementById("lapsList");
+		const lapCount = document.getElementById("lapCount");
+		const emptyState = document.getElementById("emptyState");
+
+		let startTimestamp = 0;
+		let elapsedMs = 0;
+		let rafId = null;
+		let running = false;
+		let laps = [];
+
+		function pad(number, width = 2) {
+			return String(number).padStart(width, "0");
+		}
+
+		function formatTime(ms) {
+			const centiseconds = Math.floor((ms % 1000) / 10);
+			const seconds = Math.floor(ms / 1000) % 60;
+			const minutes = Math.floor(ms / (1000 * 60)) % 60;
+			const hours = Math.floor(ms / (1000 * 60 * 60));
+			return `${pad(hours)}:${pad(minutes)}:${pad(seconds)}.${pad(centiseconds)}`;
+		}
+
+		function updateButtons() {
+			startBtn.disabled = running;
+			pauseBtn.disabled = !running;
+			lapBtn.disabled = !running;
+			resetBtn.disabled = running || elapsedMs === 0;
+			clearLapsBtn.disabled = laps.length === 0;
+		}
+
+		function updateStatus() {
+			statusBadge.classList.remove("running");
+
+			if (running) {
+				statusBadge.textContent = "RUNNING";
+				statusBadge.classList.add("running");
+				subTime.textContent = "Stopwatch is active";
+				return;
+			}
+
+			if (elapsedMs === 0) {
+				statusBadge.textContent = "IDLE";
+				subTime.textContent = "Ready to measure time intervals";
+			} else {
+				statusBadge.textContent = "PAUSED";
+				subTime.textContent = "Paused. Resume or reset the stopwatch";
+			}
+		}
+
+		function renderTime() {
+			timeDisplay.textContent = formatTime(elapsedMs);
+		}
+
+		function tick() {
+			elapsedMs = performance.now() - startTimestamp;
+			renderTime();
+			rafId = requestAnimationFrame(tick);
+		}
+
+		function startStopwatch() {
+			if (running) {
+				return;
+			}
+
+			running = true;
+			startTimestamp = performance.now() - elapsedMs;
+			rafId = requestAnimationFrame(tick);
+			updateButtons();
+			updateStatus();
+		}
+
+		function pauseStopwatch() {
+			if (!running) {
+				return;
+			}
+
+			running = false;
+			cancelAnimationFrame(rafId);
+			rafId = null;
+			elapsedMs = performance.now() - startTimestamp;
+			renderTime();
+			updateButtons();
+			updateStatus();
+		}
+
+		function getLapStats() {
+			if (laps.length < 2) {
+				return { fastestIndex: -1, slowestIndex: -1 };
+			}
+
+			let fastestIndex = 0;
+			let slowestIndex = 0;
+
+			laps.forEach((lap, index) => {
+				if (lap.split < laps[fastestIndex].split) {
+					fastestIndex = index;
+				}
+				if (lap.split > laps[slowestIndex].split) {
+					slowestIndex = index;
+				}
+			});
+
+			return { fastestIndex, slowestIndex };
+		}
+
+		function renderLaps() {
+			lapsList.innerHTML = "";
+
+			if (laps.length === 0) {
+				lapsList.appendChild(emptyState);
+				lapCount.textContent = "0 laps recorded";
+				updateButtons();
+				return;
+			}
+
+			lapCount.textContent = `${laps.length} lap${laps.length > 1 ? "s" : ""} recorded`;
+
+			const { fastestIndex, slowestIndex } = getLapStats();
+
+			laps.forEach((lap, index) => {
+				const li = document.createElement("li");
+				li.className = "lap-item";
+
+				if (index === fastestIndex && laps.length > 1) {
+					li.classList.add("fastest");
+				}
+
+				if (index === slowestIndex && laps.length > 1) {
+					li.classList.add("slowest");
+				}
+
+				li.innerHTML = `
+					<span class="lap-label">Lap ${lap.number}</span>
+					<span class="lap-total">${formatTime(lap.total)}</span>
+					<span class="lap-split">+ ${formatTime(lap.split)}</span>
+				`;
+
+				lapsList.prepend(li);
+			});
+
+			updateButtons();
+		}
+
+		function addLap() {
+			if (!running) {
+				return;
+			}
+
+			const total = elapsedMs;
+			const previousTotal = laps.length > 0 ? laps[laps.length - 1].total : 0;
+			const split = total - previousTotal;
+
+			laps.push({
+				number: laps.length + 1,
+				total,
+				split
+			});
+
+			renderLaps();
+		}
+
+		function resetStopwatch() {
+			pauseStopwatch();
+			elapsedMs = 0;
+			renderTime();
+			updateButtons();
+			updateStatus();
+		}
+
+		function clearLaps() {
+			laps = [];
+			renderLaps();
+		}
+
+		startBtn.addEventListener("click", startStopwatch);
+		pauseBtn.addEventListener("click", pauseStopwatch);
+		lapBtn.addEventListener("click", addLap);
+		resetBtn.addEventListener("click", resetStopwatch);
+		clearLapsBtn.addEventListener("click", clearLaps);
+
+		document.addEventListener("keydown", (event) => {
+			const target = event.target;
+			const isTyping = target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable);
+			if (isTyping) {
+				return;
+			}
+
+			const key = event.key.toLowerCase();
+
+			if (event.code === "Space") {
+				event.preventDefault();
+				if (running) {
+					pauseStopwatch();
+				} else {
+					startStopwatch();
+				}
+			}
+
+			if (key === "l") {
+				addLap();
+			}
+
+			if (key === "r") {
+				resetStopwatch();
+			}
+		});
+
+		renderTime();
+		renderLaps();
+		updateButtons();
+		updateStatus();
+	</script>
+</body>
+</html>
